@@ -45,7 +45,7 @@ Left out on purpose: insurance, pharmacy, payroll, stock, online payment and vid
 
 | Decision | Why | Cost |
 |---|---|---|
-| MySQL constraints for the rules that must never break | They still hold if the code has a bug, or if several servers run | Rules live in two places: SQL and code |
+| MySQL constraints for the rules that must never break | They still hold if the code has a bug, or if several servers run | Rules live in two places: SQL and code. TiDB, which hosts the demo, enforces the unique and foreign keys but ignores `CHECK` rules by default |
 | Row locks for the queue and money, version numbers for forms | The queue is short and contested. Forms stay open for minutes, so locking them would block others | A person who saves second must look again |
 | Plain SQL instead of an ORM | Locks, generated columns and isolation level are the heart of this app and need to be visible | More typing, and types are declared by hand |
 | Server-sent events for live updates | Updates go one way. It is plain HTTP and browsers reconnect by themselves | Not suited to two-way features such as chat |
@@ -87,6 +87,7 @@ Left out on purpose: insurance, pharmacy, payroll, stock, online payment and vid
 ## Known limitations
 
 - **One API server.** Live events and request limits are kept in memory. More servers would need Redis between them. The data itself is already safe with several.
+- **The hosted demo has one safety net fewer.** It runs on TiDB, a MySQL-compatible database with a free plan. By default TiDB ignores `CHECK` constraints, such as the one that makes an invoice add up. The API validates the same amounts under a row lock, and MySQL 8 enforces both.
 - **Texts are simulated.** They are written to the outbox and marked sent. A real provider needs one function replaced.
 - **The demo shows sign-in codes on screen.** That is only for reviewers and is off unless `DEMO_MODE` is set.
 - Staff accounts and doctors' weekly patterns are created by the seed. There is no screen for them yet.
