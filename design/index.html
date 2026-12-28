@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kromo screens</title>
+<link rel="stylesheet" href="kromo.css">
+</head>
+<body data-screen="book">
+
+<nav class="copies" aria-label="Mockup screens"></nav>
+
+<main>
+
+<!-- 1. Booking -->
+<section id="book" class="sheet">
+  <header class="top"><b class="mark">Kromo</b><span>Dhanmondi, Uttara and Mirpur</span><button class="link" data-go="serial">My serial</button><button class="link" data-go="report">My reports</button></header>
+  <div class="bookhead">
+    <div><h1>Who is sitting today</h1><p class="how">Pick a time to book it. We hold it for 5 minutes while you confirm.</p></div>
+    <div class="days" role="group" aria-label="Day"></div>
+  </div>
+  <div class="filters">
+    <div class="seg" id="branch" role="group" aria-label="Branch"></div>
+    <label class="find"><span>Find</span><input id="q" type="search" placeholder="Doctor or specialty" autocomplete="off"></label>
+  </div>
+  <div class="docs"></div>
+</section>
+
+<!-- 2. Live serial -->
+<section id="serial" class="sheet" hidden>
+  <header class="top"><b class="mark">Kromo</b><span>Dr. Farhana Kabir, Dhanmondi, room 4</span><button class="link" data-go="book">Book another</button><button class="link" data-go="report">My reports</button></header>
+  <div class="mine">
+    <div class="big"><p>Your serial</p><div class="num" id="mynum">14</div></div>
+    <div class="facts">
+      <h1 id="ahead"></h1>
+      <dl>
+        <div><dt>With the doctor now</dt><dd><span class="roll" id="nowroll"></span></dd></div>
+        <div><dt>Your turn, about</dt><dd id="turn">11:22</dd></div>
+      </dl>
+      <p id="late">Dr. Kabir started 12 minutes late, so your time moved from 11:10 to 11:22.</p>
+      <div class="row"><button class="btn" id="step" aria-pressed="false">I'm stepping out</button><button class="btn ghost" id="advance">Move the queue on (demo)</button></div>
+    </div>
+  </div>
+  <div class="line" aria-label="Queue"><div class="track"></div><div class="door"><span>Room 4</span></div></div>
+</section>
+
+<!-- 3. Report -->
+<section id="report" class="sheet" hidden>
+  <header class="top"><b class="mark">Kromo</b><span>Rafiq Hossain, patient KR-20418</span><button class="link" data-go="serial">My serial</button><button class="link" data-go="book">Book a doctor</button></header>
+  <div class="reportgrid">
+    <aside><h2>Reports</h2><ul class="past"></ul></aside>
+    <article>
+      <h1>LDL is still high, but falling</h1>
+      <p class="sub">Lipid profile, sample taken 27 December at Dhanmondi. Released by Dr. Selina Haque, 28 December, 9:12 am.</p>
+      <div class="results"></div>
+      <p class="key"><span class="k band"></span>Healthy range <span class="k now"></span>Your result now <span class="k was"></span>Your result on 12 September</p>
+      <div class="row"><button class="btn">Download PDF</button><button class="btn ghost" id="share">Share with a doctor for 24 hours</button></div>
+    </article>
+  </div>
+</section>
+
+<!-- 4. Front desk -->
+<section id="desk" class="sheet" hidden>
+  <header class="top"><b class="mark">Kromo</b><span>Front desk, Dhanmondi</span><label class="find small"><span>Find</span><input id="pq" type="search" placeholder="Name, phone or serial" autocomplete="off"></label><button class="btn sm" id="walkin">Add walk-in</button></header>
+  <div class="deskgrid">
+    <div class="board">
+      <div class="deskhead"><h1>Monday morning, 10:52</h1><p class="legend"><span class="c seen"></span>Seen <span class="c with"></span>With doctor <span class="c here"></span>Waiting <span class="c out"></span>Stepped out <span class="c due"></span>Not arrived <span class="c risk"></span>Needs a new time</p></div>
+      <p class="how">Each box is one patient, shown by serial number. Select a box to check them in or take payment.</p>
+      <div class="scroll"><div class="lanes"><div class="ticks"></div><div class="names"></div><div class="chips"></div><div class="nowline"><span>10:52</span></div></div></div>
+      <div class="alert"><p><b id="al1">Dr. Sattar leaves at 11:30.</b> <span id="al2">7 patients are booked after that. Dr. Rahman, also Medicine, is free at the same times.</span></p><button class="btn" id="moveall">Move all 7 and text them</button></div>
+    </div>
+    <aside class="slip" id="deskslip" aria-live="polite"></aside>
+  </div>
+</section>
+
+<!-- 5. Lab -->
+<section id="lab" class="sheet" hidden>
+  <header class="top"><b class="mark">Kromo</b><span>Lab bench, Dhanmondi</span><span class="who">Signed in as Tanvir Alam, technician</span></header>
+  <div class="labgrid">
+    <div>
+      <div class="deskhead"><h1 id="labh">2 samples are past their promised time</h1><p class="how">Each tube is one sample, moving left to right. Select a tube to update it.</p></div>
+      <div class="scroll"><div class="rack"><div class="stages"></div><div class="tubes"></div><div class="bar b1"></div><div class="bar b2"></div></div></div>
+      <p class="legend"><b>Cap colour shows the test:</b> <span class="caps legend"></span></p>
+    </div>
+    <aside class="slip" id="labslip" aria-live="polite"></aside>
+  </div>
+</section>
+
+<!-- 6. Management -->
+<section id="owner" class="sheet" hidden>
+  <header class="top"><b class="mark">Kromo</b><span>All branches, Sunday 27 December</span></header>
+  <div class="ownhead">
+    <h1>Uttara patients wait twice as long as Dhanmondi's</h1>
+    <dl class="figs"><div><dt>Patients seen</dt><dd>412</dd></div><div><dt>Collected</dt><dd>৳6,84,200</dd></div><div><dt>Still owed</dt><dd>৳92,450</dd></div><div><dt>Reports on time</dt><dd>91%</dd></div></dl>
+  </div>
+  <figure><figcaption>Typical wait after arriving, in minutes</figcaption><svg id="wait" role="img" aria-label="Waiting time by hour. Uttara peaks at 46 minutes at noon; Dhanmondi stays under 23."></svg></figure>
+  <div class="two">
+    <div><h2>Money by branch</h2><div class="money"></div></div>
+    <div><h2>Who changed what</h2><ul class="log"></ul></div>
+  </div>
+</section>
+
+</main>
+
+<aside class="ticket" id="ticket" hidden aria-live="polite"></aside>
+<div class="toast" role="status"></div>
+<script src="kromo.js"></script>
+</body>
+</html>
