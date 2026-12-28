@@ -1,4 +1,5 @@
 'use client';
+import { Opening } from '@/components/logo';
 import { useEffect, useState } from 'react';
 import { Failed, Page, Problem, showSlip, useMe, useToast } from '@/components/shell';
 import { ApiError, post, useAction, useData } from '@/lib/api';
@@ -18,7 +19,7 @@ function Lab() {
   const { me } = useMe();
   const { data, error, reload } = useData<Sample[]>('/lab/samples', ['lab', 'billing']);
   const [picked, setPicked] = useState<number | null>(null);
-  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <p className="how">Opening the bench…</p>;
+  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <Opening>Opening the lab bench</Opening>;
   const pathologist = me?.user?.role === 'pathologist';
   const by = stages.map(([key]) => data.filter((s) => s.status === key)).map((l, i) => (i === 4 ? l.sort((a, b) => +new Date(b.releasedAt!) - +new Date(a.releasedAt!)).slice(0, 5) : l));
   let x = 0;

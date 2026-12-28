@@ -1,4 +1,5 @@
 'use client';
+import { Opening } from '@/components/logo';
 import { useEffect, useRef, useState } from 'react';
 import { ChangeSitting } from '@/components/change-sitting';
 import { OrderTests } from '@/components/people';
@@ -20,7 +21,7 @@ function Rooms() {
   const toast = useToast();
   const [leaving, setLeaving] = useState(false);
   const save = useRef<(() => Promise<void>) | null>(null);
-  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <p className="how">Opening your room…</p>;
+  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <Opening>Opening your room</Opening>;
   const s = data.sitting;
   if (!s) return <div className="empty"><h1>You are not sitting today</h1><p className="how">Your next sitting shows up here on its day.</p></div>;
   const c = data.current;

@@ -1,4 +1,5 @@
 'use client';
+import { Opening } from '@/components/logo';
 import { useState } from 'react';
 import { ChangeSitting, MoveBar } from '@/components/change-sitting';
 import { OrderTests, PersonForm, PickPatient } from '@/components/people';
@@ -28,7 +29,7 @@ export default function DeskPage() {
 function Desk({ q, panel, setPanel }: { q: string; panel: Panel | null; setPanel: (p: Panel | null) => void }) {
   const { data, error, reload } = useData<Board>('/desk/board', ['sitting', 'billing'], 30);
   const [when, setWhen] = useState<When>('Now');
-  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <p className="how">Opening the desk…</p>;
+  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <Opening>Opening the desk</Opening>;
   const now = new Date(data.now);
   const groupOf = (s: BoardSitting): When => (shift(s.endsAt, 20) < now ? 'Earlier' : +new Date(s.startsAt) > +now + 45 * 60_000 ? 'Later today' : 'Now');
   const groups = (['Earlier', 'Now', 'Later today'] as const).filter((g) => data.sittings.some((s) => groupOf(s) === g));

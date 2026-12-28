@@ -1,4 +1,5 @@
 'use client';
+import { Opening } from '@/components/logo';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ReportSheet } from '@/components/report';
@@ -14,7 +15,7 @@ export default function ReportsPage() { return <Page sheet="patient" allow={['pa
 function Reports() {
   const { data, error, reload } = useData<ReportRow[]>('/me/reports', ['report']);
   const [picked, setPicked] = useState<number | null>(null);
-  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <p className="how">Opening your reports…</p>;
+  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <Opening>Opening your reports</Opening>;
   const ready = data.filter((r) => r.status === 'released'), coming = data.filter((r) => r.status !== 'released');
   const id = picked ?? ready[0]?.id;
   const family = new Set(data.map((r) => r.patient)).size > 1;
@@ -41,7 +42,7 @@ function One({ id }: { id: number }) {
     setLink({ url, until: expiresAt });
     await navigator.clipboard.writeText(url).then(() => toast('Link copied. Send it to your doctor.'), () => {});
   });
-  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <div aria-busy="true" />;
+  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <Opening>Opening your report</Opening>;
   return (
     <ReportSheet r={data}>
       <p className="sub">These numbers don't replace a doctor's advice. Ask yours what they mean for you.</p>

@@ -4,7 +4,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { call, post, reconnect, useLive } from '@/lib/api';
 import type { Me, Role } from '@/lib/types';
-import { Logo } from './logo';
+import { Logo, Opening } from './logo';
+import { Splash } from './splash';
 
 const MeContext = createContext<{ me: Me | null; refresh: () => Promise<Me> }>({ me: null, refresh: async () => ({ user: null }) });
 export const useMe = () => useContext(MeContext);
@@ -23,6 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <MeContext value={{ me, refresh }}><ToastContext value={show}>
       {children}
+      <Splash ready={me !== null} />
       <div className={toast.on ? 'toast on' : 'toast'} role="status">{toast.text}</div>
     </ToastContext></MeContext>
   );
@@ -55,7 +57,7 @@ export function Page({ sheet, place, allow, tools, children }: { sheet: 'patient
             {me && (user ? <button className="link quiet" onClick={leave}>Sign out</button> : path !== '/sign-in' && <Link href="/sign-in" className="link">Sign in</Link>)}</nav>
         </header>
         {!live && <p className="offline" role="alert">Not live right now. Trying to reconnect, so what you see may be a little old.</p>}
-        <main className="sheet">{allowed ? children : <p className="how">Opening…</p>}</main>
+        <main className="sheet">{allowed ? children : <Opening>Opening your page</Opening>}</main>
       </div>
     </div>
   );

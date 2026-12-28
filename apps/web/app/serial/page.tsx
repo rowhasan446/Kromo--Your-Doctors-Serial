@@ -1,4 +1,5 @@
 'use client';
+import { Opening } from '@/components/logo';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -13,7 +14,7 @@ function Serials() {
   const asked = Number(useSearchParams().get('id'));
   const { data, error, reload } = useData<MyAppointment[]>('/me/appointments', ['sitting']);
   const [picked, setPicked] = useState<number | null>(null);
-  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <p className="how">Finding your serial…</p>;
+  if (!data) return error ? <Failed error={error.message} retry={reload} /> : <Opening>Finding your serial</Opening>;
   const active = data.filter((a) => order[a.status] < 3).sort((a, b) => order[a.status] - order[b.status] || +new Date(a.slotAt) - +new Date(b.slotAt));
   const current = data.find((a) => a.id === (picked ?? asked)) ?? active[0];
   if (!current) return <div className="empty"><h1>You have no serial yet</h1><p className="how">Book a doctor and your place in the queue shows up here, live.</p><Link className="btn" href="/">See who is sitting today</Link></div>;
