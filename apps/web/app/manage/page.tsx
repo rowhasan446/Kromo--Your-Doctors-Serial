@@ -43,14 +43,14 @@ function Manage() {
     <Waits branches={d.branches} />
     <div className="two">
       <section className="money"><h2>Money by branch</h2>{d.branches.map((b) => <div className="m" key={b.id}><p><b>{b.name}</b><span>{plural(b.seen, 'patient')}{b.missed ? `, ${b.missed} missed` : ''}</span></p>
-        <div className="bar2" style={{ width: `${Math.max(1, ((b.collected + b.owed) / most) * 100)}%` }}><i style={{ flex: b.collected || 0.001 }} /><i style={{ flex: b.owed || 0.001 }} /></div><p><span>{taka(b.collected)} collected</span><span className="pinkish">{taka(b.owed)} owed</span></p></div>)}</section>
+        <div className="bar2" style={{ width: `${Math.max(1, ((b.collected + b.owed) / most) * 100)}%` }}><i style={{ flex: b.collected || 0.001 }} /><i style={{ flex: b.owed || 0.001 }} /></div><p><span>{taka(b.collected)} collected</span><span className="owing">{taka(b.owed)} owed</span></p></div>)}</section>
       <section className="money"><h2>How full each doctor was</h2>{doctors.length ? doctors.map((s) => <div className="m slim" key={s.name}><p><b>{s.name}</b><span>{s.sat ? `${s.booked} of ${plural(s.slots, 'time')}${s.leftEarly ? ', left early' : ''}${s.cancelled ? `, ${plural(s.cancelled, 'sitting')} cancelled` : ''}` : 'Cancelled'}</span></p><div className="bar2 thin"><i style={{ flex: s.booked || 0.001 }} /><u style={{ flex: Math.max(0, s.slots - s.booked) || 0.001 }} /></div></div>) : <p className="how">Nobody sat on this day.</p>}</section>
     </div>
     <Log />
   </>;
 }
 
-const colours: Record<number, string> = { 1: '#ffffff', 2: '#ffb3bc', 3: '#8d96e6' };
+const colours: Record<number, string> = { 1: '#ffffff', 2: '#e9b949', 3: '#86c5a9' };
 
 function Waits({ branches }: { branches: Branch[] }) {
   const box = useRef<HTMLDivElement>(null);

@@ -33,7 +33,7 @@ const links: Record<Role | 'visitor', [string, string][]> = {
   receptionist: [], technician: [], pathologist: [], doctor: [], manager: [],
 };
 
-/** A page on its department's paper: off-white for patients, pink desk, yellow lab, blue doctor's room, carbon for management. */
+/** A page on its department's paper: off-white for patients, a soft tint for the desk, lab and doctor's room, deep green for management. */
 export function Page({ sheet, place, allow, tools, children }: { sheet: 'patient' | 'desk' | 'lab' | 'room' | 'owner'; place?: ReactNode; allow?: Role[]; tools?: ReactNode; children: ReactNode }) {
   const { me, refresh } = useMe();
   const live = useLive();
