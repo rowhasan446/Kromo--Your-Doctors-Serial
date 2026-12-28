@@ -134,6 +134,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     await c.end();
   }
   await migrate();
-  console.log((await ensureSeed()) ? 'Demo data is in.' : 'The database already has data. Use --reset to start over.');
+  console.log((await ensureSeed()) ? 'Demo data is in.' : 'The database already has data. Run npm run db:reset to start over.');
   await pool.end();
 }

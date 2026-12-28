@@ -22,7 +22,7 @@ npm run dev
 
 Open http://localhost:3100. The API runs on port 4000. On first start it creates the tables and fills them with demo data, which takes a few seconds.
 
-To use your own MySQL, set `DATABASE_URL` in `apps/api/.env` and create an empty database with that name. To start the demo over, run `npm run db:seed -- --reset`. This deletes everything in that database.
+To use your own MySQL, set `DATABASE_URL` in `apps/api/.env` and create an empty database with that name. To start the demo over, run `npm run db:reset`. This deletes everything in that database.
 
 ## Try it
 

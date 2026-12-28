@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test -w @kromo/api",
     "db:migrate": "npm run migrate -w @kromo/api",
-    "db:seed": "npm run seed -w @kromo/api"
+    "db:seed": "npm run seed -w @kromo/api",
+    "db:reset": "npm run seed -w @kromo/api -- --reset"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
