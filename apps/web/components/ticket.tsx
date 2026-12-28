@@ -41,7 +41,8 @@ export function Ticket({ hold, close, release }: { hold: Hold; close: () => void
     router.push(`/serial?id=${done.id}`);
   });
 
-  return (
+  return <>
+    <div className="scrim" />
     <aside className="ticket" ref={box} tabIndex={-1} aria-label={`Held: ${hold.doctor} at ${clock(hold.at)}`} onKeyDown={(e) => { if (e.key === 'Escape') release(); }}>
       <div className="h"><div>Your serial<div className="n">{hold.serial}</div></div><p>Held for you<br /><b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b></p></div>
       <div className="fuse"><i style={{ transform: `scaleX(${left / 300})` }} /></div>
@@ -59,5 +60,5 @@ export function Ticket({ hold, close, release }: { hold: Hold; close: () => void
         </form>
       )}
     </aside>
-  );
+  </>;
 }

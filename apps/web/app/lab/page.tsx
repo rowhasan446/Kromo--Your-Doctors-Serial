@@ -1,7 +1,7 @@
 'use client';
 import { Opening } from '@/components/logo';
-import { useEffect, useState } from 'react';
-import { Failed, Page, Problem, showSlip, useMe, useToast } from '@/components/shell';
+import { useCallback, useEffect, useState } from 'react';
+import { Failed, Page, Problem, Side, useMe, useToast } from '@/components/shell';
 import { ApiError, post, useAction, useData } from '@/lib/api';
 import { clock, plural, taka } from '@/lib/format';
 import type { Sample } from '@/lib/types';
@@ -19,6 +19,8 @@ function Lab() {
   const { me } = useMe();
   const { data, error, reload } = useData<Sample[]>('/lab/samples', ['lab', 'billing']);
   const [picked, setPicked] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   if (!data) return error ? <Failed error={error.message} retry={reload} /> : <Opening>Opening the lab bench</Opening>;
   const pathologist = me?.user?.role === 'pathologist';
   const by = stages.map(([key]) => data.filter((s) => s.status === key)).map((l, i) => (i === 4 ? l.sort((a, b) => +new Date(b.releasedAt!) - +new Date(a.releasedAt!)).slice(0, 5) : l));
@@ -33,13 +35,13 @@ function Lab() {
           <p className="how">Each tube is one sample, moving left to right. Select a tube to {pathologist ? 'check it' : 'update it'}.</p></div>
         <div className="scroll"><div className="rack" style={{ minWidth: x }}>
           {columns.map((c) => <div className="stage" key={c.name} style={{ left: `${(c.at / x) * 100}%` }}>{c.name}<small>{plural(c.n, 'sample')}</small></div>)}
-          {columns.flatMap((c) => c.list.map((s, i) => <button key={s.id} className={`tube${s.late ? ' late' : ''}`} aria-pressed={s.id === chosen?.id} aria-label={`${s.code}, ${s.test}, ${c.name}${s.late ? ', late' : ''}`} onClick={() => { setPicked(s.id); showSlip(); }}
+          {columns.flatMap((c) => c.list.map((s, i) => <button key={s.id} className={`tube${s.late ? ' late' : ''}`} aria-pressed={s.id === chosen?.id} aria-label={`${s.code}, ${s.test}, ${c.name}${s.late ? ', late' : ''}`} onClick={() => { setPicked(s.id); setOpen(true); }}
             style={{ left: `calc(${(c.at / x) * 100}% + ${12 + i * STEP}px)`, ['--cap' as string]: caps[s.tube][0], ['--f' as string]: s.status === 'ordered' ? '0%' : `${54 + (s.id * 7) % 24}%` }}><span className="cap" /><span className="glass"><i /></span><span className="lbl">{s.code}</span></button>))}
           <div className="bar b1" /><div className="bar b2" />
         </div></div>
         <p className="legend"><b>Cap colour shows the test:</b>{Object.values(caps).map(([c, n]) => <span key={n}><span className="c" style={{ background: c }} />{n}</span>)}</p>
       </div>
-      <aside className="slip" aria-live="polite">{chosen ? <Slip key={`${chosen.id}:${chosen.status}`} s={chosen} reload={reload} keep={() => setPicked(chosen.id)} /> : <div><h2>The bench is empty</h2><p>New orders show up here by themselves.</p></div>}</aside>
+      <Side open={open} close={close}>{chosen ? <Slip key={`${chosen.id}:${chosen.status}`} s={chosen} reload={reload} keep={() => setPicked(chosen.id)} /> : <div><h2>The bench is empty</h2><p>New orders show up here by themselves.</p></div>}</Side>
     </div>
   );
 }

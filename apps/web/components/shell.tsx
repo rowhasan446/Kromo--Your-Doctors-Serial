@@ -45,26 +45,47 @@ export function Page({ sheet, place, allow, tools, children }: { sheet: 'patient
   const user = me?.user;
   const allowed = !allow || (!!user && allow.includes(user.role));
   useEffect(() => { if (me && !allowed) router.replace(user ? homeOf[user.role] : `/sign-in?next=${encodeURIComponent(path)}`); }, [me, allowed, user, router, path]);
+  const tabs = sheet === 'patient' && (!user || user.role === 'patient');
   const leave = async () => { await post('/auth/logout').catch(() => {}); await refresh(); reconnect(); router.push('/'); };
   return (
-    <div className="page" data-sheet={sheet}>
-      <div className="wrap">
-        <header className="top">
+    <div className={tabs ? 'page tabbed' : 'page'} data-sheet={sheet}>
+      <header className="top"><div>
           <Link href={user ? (user.role === 'patient' ? '/' : homeOf[user.role]) : '/'} className="mark"><Logo /></Link>
           <span>{place}</span>
-          {tools}
-          <nav aria-label="Main">{links[user?.role ?? 'visitor'].map(([to, name]) => <Link key={to} href={to} className="link" aria-current={path === to ? 'page' : undefined}>{name}</Link>)}
+          {tools && <div className="tools">{tools}</div>}
+          <nav aria-label="Main">{links[user?.role ?? 'visitor'].map(([to, name]) => <Link key={to} href={to} className="link to" aria-current={path === to ? 'page' : undefined}>{name}</Link>)}
             {me && (user ? <button className="link quiet" onClick={leave}>Sign out</button> : path !== '/sign-in' && <Link href="/sign-in" className="link">Sign in</Link>)}</nav>
-        </header>
+      </div></header>
+      <div className="wrap">
         {!live && <p className="offline" role="alert">Not live right now. Trying to reconnect, so what you see may be a little old.</p>}
         <main className="sheet">{allowed ? children : <Opening>Opening your page</Opening>}</main>
       </div>
+      {tabs && <nav className="tabs noprint" aria-label="Main">{links.visitor.map(([to, name]) => <Link key={to} href={to} aria-current={path === to ? 'page' : undefined}><TabIcon to={to} />{name}</Link>)}</nav>}
     </div>
   );
 }
 
-/** On narrow screens the slip sits below the board, so bring it into view when something is picked. */
-export const showSlip = () => { if (innerWidth < 1080) setTimeout(() => document.querySelector('.slip')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+/** The phone's bottom menu. Each picture sits above its name, never alone. */
+function TabIcon({ to }: { to: string }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true">{
+    to === '/' ? <><path d="M4 9.5h16M8 3v4M16 3v4" /><rect x="4" y="5" width="16" height="15" rx="2.5" /><path d="M12 12.5v4M10 14.5h4" /></>
+    : to === '/serial' ? <><path d="M5 3.5v17" strokeWidth="3" /><circle cx="11" cy="12" r="2.4" fill="currentColor" /><circle cx="19" cy="12" r="2.4" /></>
+    : <><path d="M6 3.5h8l4 4v13H6z" /><path d="M9 12h6M9 16h4" /></>}</svg>;
+}
+
+/** Details of whatever was picked: beside the board on a wide screen, a sheet that slides up over it on a small one. Closing only hides it, so nothing typed is lost. */
+export function Side({ open, close, children }: { open: boolean; close: () => void; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [open, close]);
+  return <>
+    {open && <div className="scrim" onClick={close} />}
+    <aside className={open ? 'slip side open' : 'slip side'} aria-live="polite"><button type="button" className="shut" onClick={close}>Close</button>{children}</aside>
+  </>;
+}
 
 export function Failed({ error, retry }: { error: string; retry: () => void }) {
   return <div className="failed" role="alert"><p>{error}</p><button className="btn ghost" onClick={retry}>Try again</button></div>;

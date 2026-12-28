@@ -1,14 +1,15 @@
 'use client';
 import { Opening } from '@/components/logo';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ChangeSitting, MoveBar } from '@/components/change-sitting';
 import { OrderTests, PersonForm, PickPatient } from '@/components/people';
-import { Failed, Page, Problem, showSlip, useMe, useToast } from '@/components/shell';
+import { Failed, Page, Problem, Side, useMe, useToast } from '@/components/shell';
 import { post, useAction, useData } from '@/lib/api';
 import { clock, day, plural, shift, shortDay, taka } from '@/lib/format';
 import type { Bill, Board, BoardAppointment, BoardSitting, Person, Status } from '@/lib/types';
 
 const says: Record<Status, string> = { done: 'Seen', with_doctor: 'With the doctor', waiting: 'Waiting', stepped_out: 'Stepped out', booked: 'Not arrived', no_show: "Didn't come" };
+const key = [['seen', 'Seen'], ['with', 'With doctor'], ['here', 'Waiting'], ['out', 'Stepped out'], ['due', 'Not arrived'], ['risk', 'Needs a new time']] as const;
 type Panel = { kind: 'patient'; id: number } | { kind: 'add' } | { kind: 'change'; sitting: number };
 type BillRow = Bill & { what: string; pending: number; at: string; appointmentId: number | null };
 type When = 'Earlier' | 'Now' | 'Later today';
@@ -16,17 +17,20 @@ type When = 'Earlier' | 'Now' | 'Later today';
 export default function DeskPage() {
   const { me } = useMe();
   const [q, setQ] = useState('');
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [panel, put] = useState<Panel | null>(null);
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const setPanel = (p: Panel | null) => { put(p); setOpen(!!p); };
   return (
     <Page sheet="desk" allow={['receptionist']} place={`Front desk, ${me?.user?.branch ?? ''}`} tools={<>
       <label className="find small"><span>Find</span><input id="find-patient" type="search" placeholder="Name, phone or serial" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      <button className="btn sm" onClick={() => { setPanel({ kind: 'add' }); showSlip(); }}>Add walk-in</button></>}>
-      <Desk q={q.trim().toLowerCase()} panel={panel} setPanel={setPanel} />
+      <button className="btn sm" onClick={() => setPanel({ kind: 'add' })}>Add walk-in</button></>}>
+      <Desk q={q.trim().toLowerCase()} panel={panel} setPanel={setPanel} open={open} close={close} />
     </Page>
   );
 }
 
-function Desk({ q, panel, setPanel }: { q: string; panel: Panel | null; setPanel: (p: Panel | null) => void }) {
+function Desk({ q, panel, setPanel, open, close }: { q: string; panel: Panel | null; setPanel: (p: Panel | null) => void; open: boolean; close: () => void }) {
   const { data, error, reload } = useData<Board>('/desk/board', ['sitting', 'billing'], 30);
   const [when, setWhen] = useState<When>('Now');
   if (!data) return error ? <Failed error={error.message} retry={reload} /> : <Opening>Opening the desk</Opening>;
@@ -43,18 +47,18 @@ function Desk({ q, panel, setPanel }: { q: string; panel: Panel | null; setPanel
     <div className="deskgrid">
       <div className="board">
         <div className="deskhead"><h1>{day(now).replace(',', '')}, {clock(now)}</h1>
-          <p className="legend"><span className="c seen" />Seen <span className="c with" />With doctor <span className="c here" />Waiting <span className="c out" />Stepped out <span className="c due" />Not arrived <span className="c risk" />Needs a new time</p></div>
+          <p className="legend">{key.map(([c, name]) => <span key={c}><span className={`c ${c}`} />{name}</span>)}</p></div>
         <p className="how">Each box is one patient, shown by serial number. Select a box to check them in or take payment.</p>
         {stuck.map(({ s, n }) => <MoveBar key={s.id} s={s} count={n} />)}
         {groups.length > 1 && <div className="seg" role="group" aria-label="Which sittings">{groups.map((g) => <button key={g} aria-pressed={g === shown} onClick={() => setWhen(g)}>{g}</button>)}</div>}
-        {lanes.length ? <Lanes lanes={lanes} now={now} q={q} picked={picked?.a.id} pick={(id) => { setPanel({ kind: 'patient', id }); showSlip(); }} change={(sitting) => { setPanel({ kind: 'change', sitting }); showSlip(); }} /> : <p className="how">No doctor is sitting here today.</p>}
+        {lanes.length ? <Lanes lanes={lanes} now={now} q={q} picked={picked?.a.id} pick={(id) => setPanel({ kind: 'patient', id })} change={(sitting) => setPanel({ kind: 'change', sitting })} /> : <p className="how">No doctor is sitting here today.</p>}
       </div>
-      <aside className="slip" aria-live="polite">
+      <Side open={open} close={close}>
         {panel?.kind === 'add' ? <WalkIn sittings={data.sittings.filter((s) => !s.cancelled && new Date(s.leavesAt ?? s.endsAt) > now)} done={(id) => setPanel(id ? { kind: 'patient', id } : null)} reload={reload} />
           : changing ? <div key={`c${changing.id}`}><h2>Change {changing.doctor}'s sitting</h2><p>{clock(changing.startsAt)} to {clock(changing.endsAt)}, room {changing.room}</p><ChangeSitting s={changing} done={() => setPanel(null)} /></div>
           : picked ? <Slip key={picked.a.id} a={picked.a} s={picked.s} reload={reload} />
           : <div><h2>No one selected</h2><p>Pick a box on the board, or search by name, phone or serial.</p></div>}
-      </aside>
+      </Side>
     </div>
   );
 }
@@ -73,13 +77,13 @@ function Lanes({ lanes, now, q, picked, pick, change }: { lanes: BoardSitting[];
   const hit = (a: BoardAppointment) => !q || a.patient.name.toLowerCase().includes(q) || a.patient.phone.includes(q.replace(/[\s-]/g, '')) || a.patient.code.toLowerCase().includes(q) || String(a.serial) === q;
   return <>
     <Problem text={error} />
-    <div className="scroll" ref={(el) => { if (el && !el.dataset.set) { el.dataset.set = '1'; el.scrollLeft = (el.scrollWidth - 170) * x(+now) / 100 - 120; } }}>
-      <div className="lanes" style={{ height: 40 + lanes.length * 112, minWidth: 170 + ((to - from) / 600_000) * 31 }}>
+    <div className="scroll" ref={(el) => { if (el && !el.dataset.set) { el.dataset.set = '1'; const names = parseInt(getComputedStyle(el.firstElementChild!).getPropertyValue('--l')); el.scrollLeft = (el.scrollWidth - names) * x(+now) / 100 - 120; } }}>
+      <div className="lanes" style={{ ['--n' as string]: lanes.length, minWidth: `calc(var(--l) + ${((to - from) / 600_000) * 31}px)` }}>
         <div className="ticks">{hours.filter((t) => Math.abs(t - +now) > 25 * 60_000).map((t) => <span key={t} style={{ left: `${x(t)}%` }}>{clock(new Date(t))}</span>)}</div>
-        <div className="names">{lanes.map((s, i) => <div key={s.id} style={{ top: 40 + i * 112 }}><b>{s.doctor}</b><small>{s.specialty}, room {s.room}</small><span>{!s.cancelled && <button className="mini" disabled={busy || !s.appointments.some((a) => a.status === 'waiting' || a.status === 'with_doctor')} onClick={() => next(s)}>Call next</button>}{!s.cancelled && <button className="mini quiet" onClick={() => change(s.id)}>Change</button>}</span></div>)}</div>
+        <div className="names">{lanes.map((s, i) => <div key={s.id} style={{ ['--i' as string]: i }}><b>{s.doctor}</b><small>{s.specialty}, room {s.room}</small><span>{!s.cancelled && <button className="mini" disabled={busy || !s.appointments.some((a) => a.status === 'waiting' || a.status === 'with_doctor')} onClick={() => next(s)}>Call next</button>}{!s.cancelled && <button className="mini quiet" onClick={() => change(s.id)}>Change</button>}</span></div>)}</div>
         <div className="chips">{lanes.flatMap((s, i) => s.appointments.map((a) => (
           <button key={a.id} className={`chip ${a.status}${a.needsNewTime ? ' risk' : ''}`} aria-pressed={a.id === picked} aria-label={`Serial ${a.serial}, ${s.doctor}, ${a.patient.name}, ${a.needsNewTime ? 'needs a new time' : says[a.status]}`}
-            onClick={() => pick(a.id)} style={{ left: `${x(a.at)}%`, top: 40 + i * 112, width: `calc(${(s.slotMinutes * 60_000) / (to - from) * 100}% - 3px)`, opacity: hit(a) ? 1 : 0.18, transitionDelay: `${(a.serial % 12) * 35}ms` }}>{a.serial}</button>)))}
+            onClick={() => pick(a.id)} style={{ left: `${x(a.at)}%`, ['--i' as string]: i, width: `calc(${(s.slotMinutes * 60_000) / (to - from) * 100}% - 3px)`, opacity: hit(a) ? 1 : 0.18, transitionDelay: `${(a.serial % 12) * 35}ms` }}>{a.serial}</button>)))}
           {+now > from && +now < to && <div className="nowline" style={{ left: `${x(+now)}%` }}><span>{clock(now)}</span></div>}
         </div>
       </div>
