@@ -118,8 +118,8 @@ const MADE_UP = `patient_id IN (SELECT id FROM patients WHERE phone LIKE '017005
  * anyone a visitor booked; that is left to whoever is trying the app. Returns whether anything changed.
  */
 export async function keepMoving(db: Db, s: Target, t = now()) {
-  const open = await row<{ until: Date }>(db, "SELECT COALESCE(leaves_at, ends_at) AS until FROM sittings WHERE id = ? AND status = 'scheduled' FOR UPDATE", [s.id]);
-  if (!open || s.starts_at > t || open.until <= t) return false;
+  const open = await row<{ closes_at: Date }>(db, "SELECT COALESCE(leaves_at, ends_at) AS closes_at FROM sittings WHERE id = ? AND status = 'scheduled' FOR UPDATE", [s.id]);
+  if (!open || s.starts_at > t || open.closes_at <= t) return false;
   const queue = () => rows<{ id: number; serial: number; status: string; called_at: Date | null; phone: string }>(db,
     "SELECT a.id, a.serial, a.status, a.called_at, p.phone FROM appointments a LEFT JOIN patients p ON p.id = a.patient_id WHERE a.sitting_id = ? AND a.status <> 'cancelled' ORDER BY a.serial", [s.id]);
   let changed = 0;
@@ -133,7 +133,7 @@ export async function keepMoving(db: Db, s: Target, t = now()) {
       WHERE sitting_id = ? AND status IN ('booked','waiting','stepped_out') AND slot_at < ? AND ${MADE_UP}`, [wait, wait + 8, s.id, seenBefore])).affectedRows;
   }
   changed += (await run(db, `UPDATE appointments SET status = 'waiting', arrived_at = LEAST(?, slot_at - INTERVAL 8 MINUTE), version = version + 1 WHERE sitting_id = ? AND status = 'booked' AND slot_at < ? AND ${MADE_UP}`,
-    [t, s.id, new Date(Math.min(addMinutes(t, 25).getTime(), open.until.getTime()))])).affectedRows;
+    [t, s.id, new Date(Math.min(addMinutes(t, 25).getTime(), open.closes_at.getTime()))])).affectedRows;
   const next = (await queue()).find((a) => a.status === 'waiting');
   if (!busy && next?.phone.startsWith('01700555') && next.phone !== STAR) {
     if (inside) await run(db, "UPDATE appointments SET status = 'done', finished_at = ?, version = version + 1 WHERE id = ?", [t, inside.id]);
@@ -141,7 +141,7 @@ export async function keepMoving(db: Db, s: Target, t = now()) {
     await run(db, 'UPDATE sittings SET started_at = COALESCE(started_at, ?) WHERE id = ?', [t, s.id]);
     changed++;
   }
-  if (s.lane === 0 && (await seatStar(db, s, await queue(), open.until, t))) changed++;
+  if (s.lane === 0 && (await seatStar(db, s, await queue(), open.closes_at, t))) changed++;
   return changed > 0;
 }
 
