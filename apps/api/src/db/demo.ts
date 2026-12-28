@@ -41,7 +41,8 @@ export async function fill(db: Db, s: Target, mode: 'past' | 'live' | 'future', 
   const slow = [1, 2.1, 1.25][s.branch_id - 1] ?? 1;
   const appts = queue.map((q, i) => {
     const at = addMinutes(s.starts_at, (q.serial - 1) * s.slot_minutes);
-    const patient = mode === 'live' && s.lane === 0 && q.serial === current + 3 ? star : pool[(start + i) % pool.length]!;
+    // Only in a queue that is already moving. Before a sitting starts, keepMoving finds them a place later.
+    const patient = mode === 'live' && current > 0 && s.lane === 0 && q.serial === current + 3 ? star : pool[(start + i) % pool.length]!;
     const wait = (9 + rand() * 10 + (Math.abs(12 - (at.getUTCHours() + 6)) < 3 ? 6 : 0)) * slow;
     const early = 6 + rand() * 10;
     const seen = q.status === 'done' || q.status === 'with_doctor';
@@ -81,7 +82,7 @@ export async function rollDemo() {
   const t = now();
   const doctors = await rows<{ id: number; branch_id: number; room: string }>(pool, 'SELECT d.id, MIN(c.branch_id) AS branch_id, MIN(c.room) AS room FROM doctors d JOIN schedules c ON c.doctor_id = d.id GROUP BY d.id ORDER BY d.id');
   for (const d of doctors) {
-    const moved = await transaction(async (db: PoolConnection) => {
+    await transaction(async (db: PoolConnection) => {
       let s = await row<Target & { n: number }>(db, `${TARGET} WHERE s.doctor_id = ? AND s.starts_at <= ? AND s.ends_at >= ? ORDER BY s.starts_at LIMIT 1`, [d.id, addMinutes(t, 10), addMinutes(t, 60)]);
       if (!s) {
         const before = await row<{ at: Date | null }>(db, 'SELECT MAX(ends_at) AS at FROM sittings WHERE doctor_id = ? AND starts_at <= ?', [d.id, t]);
@@ -89,21 +90,27 @@ export async function rollDemo() {
         const half = new Date(Math.floor(t.getTime() / (30 * MINUTE)) * 30 * MINUTE);
         const from = new Date(Math.max(addMinutes(half, -90).getTime(), before?.at?.getTime() ?? 0));
         const to = new Date(Math.min(addMinutes(from, 240).getTime(), after?.at?.getTime() ?? Infinity));
-        if (to.getTime() - t.getTime() < 60 * MINUTE) return null;
+        if (to.getTime() - t.getTime() < 60 * MINUTE) return;
         const r = await run(db, 'INSERT INTO sittings (doctor_id, branch_id, room, clinic_date, starts_at, ends_at) VALUES (?, ?, ?, ?, ?, ?)', [d.id, d.branch_id, d.room, clinicDate(from), from, to]);
         s = await row<Target & { n: number }>(db, `${TARGET} WHERE s.id = ?`, [r.insertId]);
       }
       const used = await row<{ n: number }>(db, "SELECT COUNT(*) AS n FROM appointments WHERE sitting_id = ? AND status NOT IN ('held','cancelled')", [s!.id]);
       if (!used!.n) await fill(db, s!, 'live', dice(d.id * 7919 + Math.floor(t.getTime() / 3_600_000)));
-      return (await keepMoving(db, s!, t)) ? s!.id : null;
     });
-    if (moved) publish({ topic: 'sitting', id: moved });
   }
+  await moveQueues(t);
   await stockLab();
 }
 
+/** Every sitting in progress, including one in its last hour, when the next is already prepared. */
+export async function moveQueues(t = now()) {
+  for (const s of await rows<Target>(pool, `${TARGET} WHERE s.starts_at <= ? AND s.ends_at > ?`, [t, t])) {
+    if (await transaction((db) => keepMoving(db, s, t))) publish({ topic: 'sitting', id: s.id });
+  }
+}
+
 const STAR = '01700555018';
-const MADE_UP = "patient_id IN (SELECT id FROM patients WHERE phone LIKE '017005551%')";
+const MADE_UP = `patient_id IN (SELECT id FROM patients WHERE phone LIKE '01700555%' AND phone <> '${STAR}')`;
 
 /**
  * Plays the part of the clinic while a demo sitting runs: made-up patients arrive, and the doctor calls one every
@@ -128,7 +135,7 @@ export async function keepMoving(db: Db, s: Target, t = now()) {
   changed += (await run(db, `UPDATE appointments SET status = 'waiting', arrived_at = LEAST(?, slot_at - INTERVAL 8 MINUTE), version = version + 1 WHERE sitting_id = ? AND status = 'booked' AND slot_at < ? AND ${MADE_UP}`,
     [t, s.id, new Date(Math.min(addMinutes(t, 25).getTime(), open.until.getTime()))])).affectedRows;
   const next = (await queue()).find((a) => a.status === 'waiting');
-  if (!busy && next?.phone.startsWith('017005551')) {
+  if (!busy && next?.phone.startsWith('01700555') && next.phone !== STAR) {
     if (inside) await run(db, "UPDATE appointments SET status = 'done', finished_at = ?, version = version + 1 WHERE id = ?", [t, inside.id]);
     await run(db, "UPDATE appointments SET status = 'with_doctor', called_at = ?, version = version + 1 WHERE id = ?", [t, next.id]);
     await run(db, 'UPDATE sittings SET started_at = COALESCE(started_at, ?) WHERE id = ?', [t, s.id]);
