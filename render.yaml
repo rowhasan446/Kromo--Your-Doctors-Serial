@@ -1,0 +1,27 @@
+# Render Blueprint for the API. The web app goes to Vercel, the database to any hosted MySQL 8.
+#
+# Run ONE instance: live updates are passed between users in memory. See docs/DECISIONS.md.
+services:
+  - type: web
+    name: kromo-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build -w @kromo/api
+    startCommand: npm start -w @kromo/api
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: DATABASE_CA
+        sync: false
+      # The public demo shows sign-in codes on screen. Turn this off for real patients.
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_PASSWORD
+        sync: false
