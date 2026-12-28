@@ -42,9 +42,9 @@ function Rooms() {
       <aside className="slip">
         <div>
           {leaving ? <><h2>Change your sitting</h2><ChangeSitting s={s} done={() => { setLeaving(false); void reload(); }} /></> : <>
-            <h2>{waiting.length ? `Next is serial ${waiting[0]!.serial}` : 'Nobody is waiting'}</h2>
-            <p>{waiting[0] ? waiting[0].patient : due.length ? `${plural(due.length, 'person has', 'people have')} not arrived yet.` : 'That was the last patient.'}</p>
-            <button className="btn wide" disabled={busy || (!waiting.length && !c)} onClick={next}>{waiting.length ? (c ? 'Finish and call next' : 'Call next') : 'Finish this visit'}</button>
+            <div className="nextbar"><div><h2>{waiting.length ? `Next is serial ${waiting[0]!.serial}` : 'Nobody is waiting'}</h2>
+            <p>{waiting[0] ? waiting[0].patient : due.length ? `${plural(due.length, 'person has', 'people have')} not arrived yet.` : 'That was the last patient.'}</p></div>
+            <button className="btn wide" disabled={busy || (!waiting.length && !c)} onClick={next}>{waiting.length ? (c ? 'Finish and call next' : 'Call next') : 'Finish this visit'}</button></div>
             <Group name="Waiting" list={waiting.slice(1)} /><Group name="Stepped out" list={out} /><Group name="Not arrived" list={due} />
             {!s.cancelled && !s.leavesAt && <div className="links"><button className="link" onClick={() => setLeaving(true)}>I have to leave early</button></div>}
             {s.leavesAt && <p className="hint">You leave at {clock(s.leavesAt)}. The desk gives anyone booked after that a new time.</p>}</>}

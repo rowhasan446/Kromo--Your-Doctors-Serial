@@ -6,6 +6,7 @@ services:
     name: kromo-api
     runtime: node
     plan: free
+    region: singapore # next to the database; Render cannot change this later
     buildCommand: npm ci --include=dev && npm run build -w @kromo/api
     startCommand: npm start -w @kromo/api
     healthCheckPath: /api/health
@@ -18,8 +19,7 @@ services:
         sync: false
       - key: DATABASE_SSL
         value: "true"
-      - key: DATABASE_CA
-        sync: false
+      # Add DATABASE_CA by hand only if the database host uses a certificate authority of its own.
       # The public demo shows sign-in codes on screen. Turn this off for real patients.
       - key: DEMO_MODE
         value: "true"

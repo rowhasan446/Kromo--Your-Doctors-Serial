@@ -4,6 +4,8 @@ Appointments, live queues, lab reports and billing for a diagnostic centre with 
 
 Patients book a time and follow their serial from anywhere. When a doctor leaves early, everyone affected is texted and moved in one step. Lab reports can't be released by the person who ran the test. Every change records who made it and why.
 
+**Live demo: [kromo-mu.vercel.app](https://kromo-mu.vercel.app)**. API documentation: [kromo-api.onrender.com/api/docs](https://kromo-api.onrender.com/api/docs). The API is on a free plan that sleeps when nobody visits, so the first page can take up to a minute.
+
 All people, results and payments in this project are fictional.
 
 - [What it solves and why it works this way](docs/DECISIONS.md)
@@ -71,8 +73,10 @@ design              The first clickable mockup the screens were built from
 
 ## Deploy
 
-1. **Database.** Create a MySQL 8 database at any host. Copy its URL, and its CA certificate if it has one.
-2. **API on Render.** New → Blueprint → this repository. Fill in `DATABASE_URL`, `DATABASE_CA` if needed, and `DEMO_PASSWORD`.
+The live demo runs on TiDB Cloud Starter (database, Singapore), Render (API, Singapore) and Vercel (web).
+
+1. **Database.** Create a MySQL 8 or TiDB database at any host. Copy its URL, and its CA certificate if the host uses its own.
+2. **API on Render.** New → Blueprint → this repository. Fill in `DATABASE_URL` and `DEMO_PASSWORD`, and add `DATABASE_CA` by hand if you have one. Keep the API and the database in the same region.
 3. **Web on Vercel.** Import this repository, set the root directory to `apps/web`, and set `API_URL` to the Render address.
 
 | Setting | Where | Meaning |
