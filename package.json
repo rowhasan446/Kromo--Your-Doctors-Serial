@@ -1,0 +1,23 @@
+{
+  "name": "kromo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Appointments, live queues, lab reports and billing for a multi-branch diagnostic centre",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w @kromo/api\" \"npm run dev -w @kromo/web\"",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w @kromo/api",
+    "db:migrate": "npm run migrate -w @kromo/api",
+    "db:seed": "npm run seed -w @kromo/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

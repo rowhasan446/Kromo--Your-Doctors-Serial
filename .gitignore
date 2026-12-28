@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.next/
+.local/
+.env
+.env.local
+*.log
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+design/kromo-screens.html
