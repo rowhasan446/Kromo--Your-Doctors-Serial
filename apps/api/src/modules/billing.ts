@@ -20,7 +20,8 @@ async function lockInvoice(db: Db, invoiceId: number) {
 
 route({
   method: 'get', path: '/patients/:id/invoices', tag: 'Billing', summary: "A patient's bills at this branch", access: ['receptionist', 'manager'], params: idParam,
-  handler: ({ params, user }) => rows(pool, `SELECT i.id, i.total, i.discount, i.paid, i.refunded, i.total - i.discount - i.paid + i.refunded AS due, i.created_at AS createdAt,
+  handler: ({ params, user }) => rows(pool, `SELECT i.id, i.total, i.discount, i.paid, i.refunded, i.total - i.discount - i.paid + i.refunded AS due, i.appointment_id AS appointmentId,
+      COALESCE((SELECT slot_at FROM appointments WHERE id = i.appointment_id), i.created_at) AS at,
       (SELECT GROUP_CONCAT(description SEPARATOR ', ') FROM invoice_items WHERE invoice_id = i.id) AS what,
       (SELECT COUNT(*) FROM approvals WHERE invoice_id = i.id AND status = 'pending') AS pending
     FROM invoices i WHERE i.patient_id = ? AND NOT i.void AND (? OR i.branch_id = ?) ORDER BY i.id DESC LIMIT 20`, [params.id, user.role === 'manager', user.branchId]),

@@ -40,7 +40,7 @@ const tests: [string, string, number, number, [string, string, number, number, n
   ['Electrolytes', 'Heparin', 1000, 120, [['Sodium', 'mmol/L', 135, 145, 180], ['Potassium', 'mmol/L', 3.5, 5.1, 8], ['Chloride', 'mmol/L', 98, 107, 140]]],
 ];
 const first = 'Salma,Jamal,Ruma,Kamrul,Shirin,Habib,Nazma,Selim,Farida,Mahbub,Lipi,Anwar,Mita,Monir,Tahmina,Rezaul,Bithi,Shafiq,Moushumi,Alamgir'.split(',');
-const last = 'Begum,Uddin,Akhter,Islam,Khatun,Molla,Das'.split(',');
+const last = { female: 'Begum,Akhter,Islam,Khatun,Das,Sultana,Rahman'.split(','), male: 'Uddin,Molla,Islam,Das,Rahman,Karim,Sarker'.split(',') };
 
 async function seed(db: Db) {
   const t = now(), today = clinicDate(t), rand = dice(42);
@@ -63,7 +63,10 @@ async function seed(db: Db) {
     await db.query('INSERT INTO analytes (test_id, name, unit, low, high, scale_max, position) VALUES ?', [parts.map(([n, u, low, high, max], k) => [r.insertId, n, u, low, high, max, k])]);
   }
   const people = [['Rafiq Hossain', '01700555018', 1978, 'male'], ['Amena Hossain', '01700555018', 1983, 'female'],
-    ...last.flatMap((l, j) => first.map((f, i) => [`${f} ${l}`, `01700555${String(100 + j * 20 + i)}`, 1950 + Math.floor(rand() * 60), i % 2 ? 'male' : 'female']))];
+    ...last.male.flatMap((_, j) => first.map((f, i) => {
+      const sex = i % 2 ? 'male' : 'female';
+      return [`${f} ${last[sex][(j + i) % 7]}`, `01700555${String(100 + j * 20 + i)}`, 1950 + Math.floor(rand() * 60), sex];
+    }))];
   await db.query('INSERT INTO patients (name, name_key, phone, birth_year, sex, registered_branch_id) VALUES ?', [people.map(([n, p, y, s]) => [n, String(n).toLowerCase(), p, y, s, 1 + Math.floor(rand() * 3)])]);
   await run(db, "UPDATE patients SET code = CONCAT('KR-', 20000 + id)");
 
