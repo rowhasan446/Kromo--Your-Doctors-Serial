@@ -110,6 +110,8 @@ describe('when a doctor leaves early', () => {
     // This patient also has a serial with the other doctor, at a different time.
     await run(pool, "INSERT INTO appointments (sitting_id, patient_id, serial, slot_at, status) VALUES (?, ?, 1, ?, 'booked')", [to, double.patientId, now()]);
     await leaveAfter(from, 3);
+    const { options } = (await as(USERS.desk, 'get', `/sittings/${from}/options`)).body;
+    expect(options.map((o: { sittingId: number }) => o.sittingId)).not.toContain(to);
     const r = await as(USERS.desk, 'post', `/sittings/${from}/move`, { toSittingId: to });
     expect(r.body.error.code).toBe('already_booked');
     expect(await rows(pool, 'SELECT serial FROM appointments WHERE sitting_id = ? ORDER BY serial', [from])).toEqual([{ serial: 4 }, { serial: 5 }]);
@@ -124,6 +126,15 @@ describe('when a doctor leaves early', () => {
     const taken = await rows<{ serial: number }>(pool, "SELECT serial FROM appointments WHERE sitting_id = ? AND status <> 'cancelled'", [to]);
     expect(new Set(taken.map((t) => t.serial)).size).toBe(taken.length);
     expect([0, 2]).toContain((await rows(pool, 'SELECT id FROM appointments WHERE sitting_id = ?', [from])).length);
+  });
+
+  it("doesn't tell patients the doctor's private reason", async () => {
+    const [from] = await twoSittings();
+    const a = await bookNew(from, 5);
+    await leaveAfter(from, 3);
+    const seen = [await as(a.userId, 'get', `/appointments/${a.id}/queue`), await as(null, 'get', '/doctors')];
+    expect(seen[0]!.body.needsNewTime).toBe(true);
+    for (const r of seen) expect(JSON.stringify(r.body)).not.toContain('Family emergency');
   });
 
   it('stops new bookings after the time the doctor leaves', async () => {

@@ -49,7 +49,7 @@ route({
         next: next ? { at: next.starts_at, branch: next.branch, room: next.room } : null,
         sittings: sittings.filter((s) => s.doctor_id === d.id).map((s) => ({
           id: s.id, branchId: s.branch_id, branch: s.branch, room: s.room, startsAt: s.starts_at, endsAt: lastSlotBefore(s),
-          cancelled: s.status === 'cancelled', reason: s.change_reason,
+          cancelled: s.status === 'cancelled',
           open: s.status === 'cancelled' ? [] : slots(s).filter((x) => x.at >= t && !gone.has(`${s.id}:${x.serial}`)),
         })),
       };

@@ -55,7 +55,7 @@ route({
     const paid = await row<{ due: number }>(pool, 'SELECT total - discount - paid + refunded AS due FROM invoices WHERE appointment_id = ?', [a!.id]);
     return {
       id: a!.id, sittingId: s.id, serial: a!.serial, status: a!.status, slotAt: a!.slot_at, patient: a!.patient, doctor: s.doctor, specialty: s.specialty, branch: s.branch, room: s.room,
-      startsAt: s.starts_at, started: !!s.started_at, reason: s.change_reason, due: paid?.due ?? 0,
+      startsAt: s.starts_at, started: !!s.started_at, due: paid?.due ?? 0,
       needsNewTime: ['booked', 'waiting', 'stepped_out'].includes(a!.status) && (s.status === 'cancelled' || a!.slot_at >= lastSlotBefore(s)),
       // Other patients appear only as numbers.
       line: queue.filter((q) => !['done', 'no_show'].includes(q.status)).map((q) => q.serial),
@@ -219,8 +219,12 @@ route({
     const people = await affected(pool, s);
     const near = await rows<Sitting>(pool, `${SITTING_SQL} WHERE s.id <> ? AND s.status = 'scheduled' AND d.specialty = ? AND s.branch_id = ? AND s.ends_at > ? AND s.starts_at < ? ORDER BY s.clinic_date, s.doctor_id = ? DESC, s.starts_at LIMIT 12`,
       [s.id, s.specialty, s.branch_id, now(), addMinutes(s.ends_at, 8 * 1440), s.doctor_id]);
+    // Someone who already has a serial in a sitting can't be moved into it, so it isn't an option.
+    const clashes = near.length && people.length ? new Set((await rows<{ id: number }>(pool, `SELECT DISTINCT t.sitting_id AS id FROM appointments t JOIN appointments p ON p.patient_id = t.patient_id
+      WHERE t.sitting_id IN (?) AND p.id IN (?) AND t.live = 1`, [near.map((o) => o.id), people.map((p) => p.id)])).map((r) => r.id)) : new Set<number>();
     const options = [];
     for (const o of near) {
+      if (clashes.has(o.id)) continue;
       const pairs = pairUp(people, await openSlots(pool, o));
       const sameTime = [...pairs].filter(([p, slot]) => p.slot_at.getTime() === slot.at.getTime()).length;
       if (pairs.size === people.length && people.length) options.push({ sittingId: o.id, doctor: o.doctor, room: o.room, startsAt: o.starts_at, sameTime, first: [...pairs.values()].map((x) => x.at).sort((a, b) => +a - +b)[0] });
