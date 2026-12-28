@@ -1,0 +1,45 @@
+name: TiDB check
+on:
+  push:
+    branches: [tidb-check]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      tidb:
+        image: pingcap/tidb:v8.5.1
+        ports: ['3317:4000']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Wait for TiDB
+        run: for i in $(seq 60); do (echo > /dev/tcp/127.0.0.1/3317) 2>/dev/null && sleep 5 && exit 0; sleep 1; done; exit 1
+      - name: What TiDB guarantees
+        if: always()
+        run: |
+          [ -d apps/api/node_modules/mysql2 ] || { mkdir -p apps/api/node_modules && ln -s ../../../node_modules/mysql2 apps/api/node_modules/mysql2; }
+          node .github/tidb/probe.mjs
+        env: { PROBE_URL: 'mysql://root@127.0.0.1:3317/' }
+      - name: Tests, three times
+        if: always()
+        run: |
+          bad=0
+          for n in 1 2 3; do
+            npm test > out.txt 2>&1 || bad=1
+            cat out.txt
+            echo "::notice title=run $n::$(sed 's/\x1b\[[0-9;]*m//g' out.txt | grep -E '^ *(Test Files|Tests) ' | tr -s ' ' | tr '\n' ' ')"
+          done
+          exit $bad
+      - name: Migrate and seed the demo clinic
+        if: always()
+        run: |
+          (npm run db:migrate && npm run db:seed) > seed.txt 2>&1; code=$?
+          cat seed.txt
+          echo "::notice title=seed exit $code::$(tail -3 seed.txt | tr '\n' ' ')"
+          exit $code
+        env: { DATABASE_URL: 'mysql://root@127.0.0.1:3317/kromo', DEMO_MODE: 'true', DEMO_PASSWORD: only-for-this-check }
