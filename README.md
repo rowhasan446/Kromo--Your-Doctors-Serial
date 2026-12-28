@@ -83,4 +83,8 @@ design              The first clickable mockup the screens were built from
 | `DEMO_PASSWORD` | API | Password of the demo staff accounts |
 | `API_URL` | Web | Where the API runs. Needed when building |
 
+## Licence
+
+Copyright © 2026 Rownak Hasan. All rights reserved. You are welcome to read this code and run it to review the project. Using it in another product, or publishing it as your own, needs written permission. See [LICENSE](LICENSE).
+
 The font is [Anek](https://github.com/EkType/Anek) by Ek Type, under the SIL Open Font License.

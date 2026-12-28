@@ -1,6 +1,7 @@
 {
   "name": "kromo",
   "private": true,
+  "license": "UNLICENSED",
   "version": "1.0.0",
   "description": "Appointments, live queues, lab reports and billing for a multi-branch diagnostic centre",
   "workspaces": [
