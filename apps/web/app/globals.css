@@ -2,7 +2,7 @@
 @font-face{font-family:'Anek Bangla';font-weight:100 800;font-stretch:75% 125%;font-display:swap;src:url(./fonts/anek-bengali.woff2) format('woff2');unicode-range:U+964-965,U+980-9FE,U+200C-200D}
 /* Deep green on off-white. Each department has its own soft tint, gold highlights,
    and red appears only where something needs attention. */
-:root{color-scheme:light;--ink:#12372f;--soft:#4a645b;--main:#17705a;--gold:#e9b949;--red:#b3261e;--ground:#f5efe3;--paper:#fffdf8;--desk:#e3ebdc;--lab:#f3e3b4;--room:#d9e8e6;--deep:#12372f;--hair:rgba(18,55,47,.16);--ease:cubic-bezier(.22,.8,.2,1);--g:max(20px,3.4vw)}
+:root{color-scheme:light;--ink:#12372f;--soft:#4a645b;--main:#17705a;--gold:#e9b949;--red:#b3261e;--ground:#f5efe3;--paper:#fffdf8;--desk:#e3ebdc;--lab:#f3e3b4;--room:#d9e8e6;--deep:#12372f;--next:#cc8a10;--hair:rgba(18,55,47,.16);--ease:cubic-bezier(.22,.8,.2,1);--g:max(20px,3.4vw)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -10,7 +10,7 @@ body{font:400 16px/1.5 "Anek Bangla","Noto Sans Bengali",system-ui,sans-serif;co
 html{background:var(--ground)}
 .page{min-height:100dvh;background:var(--ground)}
 .page[data-sheet=desk]{background:var(--desk)}.page[data-sheet=lab]{background:var(--lab)}.page[data-sheet=room]{background:var(--room)}
-.page[data-sheet=owner]{background:var(--deep);color:#fff;color-scheme:dark;--hair:rgba(255,255,255,.2);--soft:#b5cdc3}
+.page[data-sheet=owner]{background:var(--deep);color:#fff;color-scheme:dark;--hair:rgba(255,255,255,.2);--soft:#b5cdc3;--next:var(--gold)}
 h1,h2,p,dl,dd,ul,figure{margin:0;padding:0}ul{list-style:none}
 h1{font-weight:600;font-stretch:88%;font-size:clamp(30px,3.6vw,50px);line-height:1.05;letter-spacing:-.015em;text-wrap:balance}
 h2{font-weight:600;font-size:20px;line-height:1.2}
@@ -24,7 +24,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 @keyframes lay{from{opacity:0;transform:translateY(18px)}}
 .top{display:flex;align-items:center;gap:10px 24px;min-height:76px;flex-wrap:wrap}
 .top>span{color:var(--soft);margin-right:auto}
-.mark{font-weight:700;font-stretch:80%;font-size:27px;letter-spacing:-.02em}
+.mark{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-stretch:80%;font-size:27px;letter-spacing:-.02em}.mark b{font-weight:700;padding-top:4px;line-height:1}.mark .k-mark{width:27px;height:27px}
+.k-mark{display:block;flex:none;overflow:visible;fill:currentColor}.k-mark .next{fill:var(--next)}
 .link{min-height:44px;font-weight:500;background:linear-gradient(currentColor,currentColor) 0 72%/0 1.5px no-repeat;transition:background-size .35s var(--ease)}.link:hover{background-size:100% 1.5px}
 .btn{min-height:48px;padding:3px 22px 0;border-radius:6px;background:var(--main);color:#fff;font-weight:600;transition:transform .2s var(--ease),background .2s}
 .btn:hover{background:var(--ink)}.btn:active{transform:scale(.975)}.btn:disabled{opacity:.35;pointer-events:none}

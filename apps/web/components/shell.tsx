@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { call, post, reconnect, useLive } from '@/lib/api';
 import type { Me, Role } from '@/lib/types';
+import { Logo } from './logo';
 
 const MeContext = createContext<{ me: Me | null; refresh: () => Promise<Me> }>({ me: null, refresh: async () => ({ user: null }) });
 export const useMe = () => useContext(MeContext);
@@ -47,7 +48,7 @@ export function Page({ sheet, place, allow, tools, children }: { sheet: 'patient
     <div className="page" data-sheet={sheet}>
       <div className="wrap">
         <header className="top">
-          <Link href={user ? (user.role === 'patient' ? '/' : homeOf[user.role]) : '/'} className="mark">Kromo</Link>
+          <Link href={user ? (user.role === 'patient' ? '/' : homeOf[user.role]) : '/'} className="mark"><Logo /></Link>
           <span>{place}</span>
           {tools}
           <nav aria-label="Main">{links[user?.role ?? 'visitor'].map(([to, name]) => <Link key={to} href={to} className="link" aria-current={path === to ? 'page' : undefined}>{name}</Link>)}
